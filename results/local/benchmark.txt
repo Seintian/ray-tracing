@@ -1,0 +1,29 @@
+=== Ray Tracing Scheduling Benchmark ===
+Resolution : 3840x2400 (9216000 pixels)
+Sampling   : 4 spp (2x2 stratified), 3 reflection bounces
+Host HW    : 4 detected threads (node 0/1)
+Repeats    : 3 (median)
+
+| Strategy              | Threads | Tile |    Wall ms |  Speedup |    Eff. | MinThr ms | AvgThr ms | MaxThr ms | Imbal. | Match |
+|-----------------------|---------|------|------------|----------|---------|-----------|-----------|-----------|--------|-------|
+| single                |       1 |    - |   17611.67 |    1.00x | 100.00% |  17611.67 |  17611.67 |  17611.67 |   1.00 | OK    |
+| static_cyclic_pixels  |       2 |    - |    8284.80 |    2.13x | 106.29% |   8186.52 |   8235.52 |   8284.52 |   1.01 | OK    |
+| static_cyclic_tiles   |       2 |   16 |    8100.95 |    2.17x | 108.70% |   8019.85 |   8060.31 |   8100.77 |   1.01 | OK    |
+| dynamic_tiles         |       2 |   16 |    8145.62 |    2.16x | 108.11% |   8145.39 |   8145.45 |   8145.50 |   1.00 | OK    |
+| static_cyclic_tiles   |       2 |   32 |    8106.79 |    2.17x | 108.62% |   8028.05 |   8067.33 |   8106.61 |   1.00 | OK    |
+| dynamic_tiles         |       2 |   32 |    8002.32 |    2.20x | 110.04% |   8000.98 |   8001.61 |   8002.23 |   1.00 | OK    |
+| static_cyclic_tiles   |       2 |   64 |    8136.12 |    2.16x | 108.23% |   8114.60 |   8125.28 |   8135.96 |   1.00 | OK    |
+| dynamic_tiles         |       2 |   64 |    8119.93 |    2.17x | 108.45% |   8118.15 |   8118.99 |   8119.83 |   1.00 | OK    |
+| static_cyclic_tiles   |       2 |  128 |    8598.52 |    2.05x | 102.41% |   8391.72 |   8495.02 |   8598.32 |   1.01 | OK    |
+| dynamic_tiles         |       2 |  128 |    8223.41 |    2.14x | 107.08% |   8209.14 |   8216.22 |   8223.29 |   1.00 | OK    |
+| static_cyclic_pixels  |       4 |    - |    6975.41 |    2.52x |  63.12% |   6449.62 |   6737.70 |   6975.31 |   1.04 | OK    |
+| static_cyclic_tiles   |       4 |   16 |    7662.81 |    2.30x |  57.46% |   6826.48 |   7172.01 |   7662.56 |   1.07 | OK    |
+| dynamic_tiles         |       4 |   16 |    7196.34 |    2.45x |  61.18% |   7195.90 |   7196.00 |   7196.19 |   1.00 | OK    |
+| static_cyclic_tiles   |       4 |   32 |    6844.15 |    2.57x |  64.33% |   6546.47 |   6671.94 |   6843.56 |   1.03 | OK    |
+| dynamic_tiles         |       4 |   32 |    6703.35 |    2.63x |  65.68% |   6700.65 |   6702.46 |   6703.22 |   1.00 | OK    |
+| static_cyclic_tiles   |       4 |   64 |    6743.18 |    2.61x |  65.29% |   6297.70 |   6439.86 |   6742.42 |   1.05 | OK    |
+| dynamic_tiles         |       4 |   64 |    6666.38 |    2.64x |  66.05% |   6664.85 |   6665.52 |   6666.19 |   1.00 | OK    |
+| static_cyclic_tiles   |       4 |  128 |    6826.37 |    2.58x |  64.50% |   6335.84 |   6570.09 |   6825.56 |   1.04 | OK    |
+| dynamic_tiles         |       4 |  128 |    6597.90 |    2.67x |  66.73% |   6567.82 |   6581.72 |   6597.70 |   1.00 | OK    |
+
+Image Equivalence Verification: ALL STRATEGIES MATCH BASELINE BIT-FOR-BIT (baseline hash 0x631a68d4cd3fe715)
