@@ -1,7 +1,7 @@
 #pragma once
 
-#include <limits>
 #include <optional>
+#include <stdexcept>
 #include <vector>
 
 #include "rt/scene/light.hpp"
@@ -21,11 +21,19 @@ public:
 
   void add_sphere(const core::Point3 &center, double radius,
                   std::size_t material_index) {
-    spheres_.push_back(Sphere{center, radius, material_index});
+    if (material_index >= materials_.size()) {
+      throw std::out_of_range("Material index out of range");
+    }
+    spheres_.push_back(Sphere{
+        .center = center, .radius = radius, .material_index = material_index});
   }
 
   void set_ground_plane(double y_height, std::size_t material_index) {
-    ground_ = GroundPlane{y_height, material_index};
+    if (material_index >= materials_.size()) {
+      throw std::out_of_range("Material index out of range");
+    }
+    ground_ =
+        GroundPlane{.y_height = y_height, .material_index = material_index};
   }
 
   void add_light(PointLight light) { lights_.push_back(light); }
@@ -103,7 +111,8 @@ public:
 
   SceneBuilder &add_light(const core::Point3 &pos, const core::Color &color,
                           double intensity) {
-    scene_.add_light(PointLight{pos, color, intensity});
+    scene_.add_light(
+        PointLight{.position = pos, .color = color, .intensity = intensity});
     return *this;
   }
 
