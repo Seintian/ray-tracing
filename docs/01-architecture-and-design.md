@@ -87,10 +87,10 @@ Because subpixel offsets are deterministic and every scheduling strategy invokes
 |---|---|---|
 | **Type-State Pipeline** | `RenderPipeline<State>` (`pipeline.hpp`) | Enforces `UnconfiguredState → ConfiguredState → RenderedState → VerifiedState` at **compile time** using move-only (`&&`-qualified) transitions and C++20 `requires` clauses. Calling `verify_against()` before `execute()` or reading metrics before rendering is a compile error. |
 | **Strategy Pattern (Static + Dynamic)** | `SchedulingConcept`, `ISchedulingStrategy` (`strategy.hpp`) | Combines a C++20 `concept` (checked via `static_assert` on every concrete strategy) with a runtime polymorphic interface so strategies can be selected dynamically via CLI without duplicating rendering logic. |
-| **Factory Pattern** | `make_strategy(std::string_view)` (`pipeline.hpp`) | Centralizes strategy instantiation by canonical name (`single`, `static_cyclic_pixels`, `static_cyclic_tiles`, `dynamic_tiles`). |
+| **Factory Pattern** | `make_strategy(std::string_view)` (`pipeline.hpp`) | Centralizes strategy instantiation by canonical name (`single`, `static_cyclic_pixels`, `static_cyclic_tiles`, `dynamic_tiles`) and short aliases (`pixels`, `static_tiles`, `dynamic`). |
 | **Farm Parallelism Pattern** | `TaskFarm` (`farm.hpp`) | Decouples work emission (`run_static` vs lock-free `run_dynamic`), worker pool lifecycle (RAII `std::jthread`), and cache-line-isolated telemetry collection (`alignas(64) PerThreadStats`). |
 | **Fluent Builder Pattern** | `SceneBuilder` (`scene.hpp`) | Declarative, self-documenting scene construction (`with_ground`, `add_sphere`, `add_light`, `build`). |
-| **Static Polymorphism** | `Primitive = std::variant<Sphere, GroundPlane>` (`primitives.hpp`) | Eliminates virtual dispatch in geometry primitives; `Scene` stores spheres contiguously in `std::vector<Sphere>` for cache-friendly intersection loops. |
+| **Zero-Vtable Geometry Storage** | `Sphere`, `GroundPlane`, `Scene` (`primitives.hpp`, `scene.hpp`) | Eliminates virtual dispatch in geometry primitives; `Scene` stores spheres contiguously in `std::vector<Sphere>` and the ground plane in `std::optional<GroundPlane>` for cache-friendly intersection loops. |
 | **Cache-Line Hygiene** | `alignas(64) PerThreadStats`, `alignas(64) AtomicQueueCursor` | Prevents false sharing in both the dynamic work queue counter and per-thread timing instrumentation. |
 | **RAII & Rule of Zero** | `std::jthread`, `std::vector`, `std::unique_ptr`, `std::optional` | Zero manual `new`/`delete`, automatic thread joining on scope exit, exception-safe resource handling. |
 
@@ -108,5 +108,5 @@ Because subpixel offsets are deterministic and every scheduling strategy invokes
 ## 5. Host-Agnostic Execution Model
 
 `ExecutionTopology` (`execution_policy.hpp`) abstracts host parallelism across:
-- **Single-core / Multicore hosts**: Detects `std::thread::hardware_concurrency()` (overridable via `--threads`).
-- **Slurm / Multi-node clusters**: Reads `SLURM_CPUS_PER_TASK`, `SLURM_PROCID`, and `SLURM_NTASKS` automatically, partitioning the image into disjoint horizontal `RowSlice` slabs (`[y_begin, y_end)`) across nodes while running any intra-node scheduling strategy locally.
+- **Single-core / Multicore hosts**: Detects `std::thread::hardware_concurrency()` intersected with the Linux CPU affinity mask (`sched_getaffinity`) so cgroup/Slurm core pinning is respected (overridable via `--threads`).
+- **Slurm / Multi-node clusters**: Reads `SLURM_CPUS_PER_TASK`, `SLURM_PROCID`, and `SLURM_NTASKS` automatically, validating `0 <= node_rank < node_count` and partitioning the image into disjoint horizontal `RowSlice` slabs (`[y_begin, y_end)`) across nodes with per-slab FNV-1a hashing (`Image::fnv1a_hash_rows`) while running any intra-node scheduling strategy locally. PPM file output (`--output`) is restricted to single-node runs to prevent multi-rank file overwrite races.

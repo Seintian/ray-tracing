@@ -18,7 +18,7 @@ ctest --test-dir "${BUILD_DIR}" --output-on-failure
     --spp 4 --bounces 3 \
     --thread-list 2,4 \
     --tile-list 16,32,64,128 \
-    --repeats 1 \
+    --repeats 3 \
     --output "${RESULTS_DIR}/scene_3840x2400.ppm" \
     --csv "${RESULTS_DIR}/summary.csv" \
     --thread-csv "${RESULTS_DIR}/threads.csv" \
