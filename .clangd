@@ -1,0 +1,12 @@
+# Project-local clangd configuration for ray-tracing/ (merged on top of root .clangd).
+# Header search paths (-Iinclude) are provided relatively via ray-tracing/compile_flags.txt
+# so clangd resolves `#include "rt/..."` out of the box even before running CMake.
+# If you build into `build/` (or uncomment CompilationDatabase below for `build-local`),
+# clangd automatically picks up CMake's exported compile_commands.json.
+
+CompileFlags:
+  # Uncomment if you prefer clangd to read build-local/compile_commands.json instead of
+  # auto-discovering build/compile_commands.json or ray-tracing/compile_flags.txt:
+  # CompilationDatabase: build-local
+  Remove:
+    - -march=native
