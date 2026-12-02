@@ -30,6 +30,7 @@ ctest --test-dir build-local --output-on-failure
 ```
 
 Expected test output:
+
 ```text
 1/1 Test #1: correctness_test .................   Passed
 100% tests passed, 0 tests failed out of 1
@@ -56,6 +57,7 @@ To run the full **3840 × 2400** (4 spp, 3 reflection bounces, median of 3 runs)
 ```
 
 Or simply invoke the bundled script:
+
 ```bash
 bash scripts/run_local_bench.sh
 ```
@@ -67,14 +69,18 @@ bash scripts/run_local_bench.sh
 Note: `rsync` is not installed on the Dijkstra login node, so deployment uses `tar` over `ssh`.
 
 ### Step 1 — Transfer Source Tree
+
 From the `ray-tracing/` directory:
+
 ```bash
 tar --exclude='build*' --exclude='results' -czf - . \
     | ssh <user>@slurm.labinfo.educ.di.unito.it 'mkdir -p ~/ray-tracing && tar -C ~/ray-tracing -xzf -'
 ```
 
 ### Step 2 — Build & Verify on a Compute Node (`srun`)
+
 Building on a compute node ensures `-march=native` targets the compute node's Intel Core i9-14900:
+
 ```bash
 ssh <user>@slurm.labinfo.educ.di.unito.it 'srun -N 1 -n 1 -c 24 --exclusive bash -c "
     cmake -S ~/ray-tracing -B ~/ray-tracing/build-dijkstra -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=20
@@ -84,6 +90,7 @@ ssh <user>@slurm.labinfo.educ.di.unito.it 'srun -N 1 -n 1 -c 24 --exclusive bash
 ```
 
 ### Step 3 — Run 3-Repeat Median Benchmark on a Single Compute Node
+
 ```bash
 ssh <user>@slurm.labinfo.educ.di.unito.it 'srun -N 1 -n 1 -c 24 --exclusive \
     ~/ray-tracing/build-dijkstra/bin/ray_tracer \
@@ -99,7 +106,9 @@ ssh <user>@slurm.labinfo.educ.di.unito.it 'srun -N 1 -n 1 -c 24 --exclusive \
 ```
 
 ### Step 4 — Optional Multi-Node Distributed Test (`srun -N 2`)
+
 Demonstrates automatic Slurm `SLURM_PROCID`/`SLURM_NTASKS` row-slab partitioning across 2 compute nodes:
+
 ```bash
 ssh <user>@slurm.labinfo.educ.di.unito.it 'srun -N 2 -n 2 -c 8 \
     ~/ray-tracing/build-dijkstra/bin/ray_tracer \
@@ -109,6 +118,7 @@ ssh <user>@slurm.labinfo.educ.di.unito.it 'srun -N 2 -n 2 -c 8 \
 ```
 
 ### Step 5 — Retrieve Results Locally
+
 ```bash
 mkdir -p results/dijkstra
 ssh <user>@slurm.labinfo.educ.di.unito.it 'tar -C ~/ray-tracing/results/dijkstra -czf - .' \
@@ -120,7 +130,7 @@ ssh <user>@slurm.labinfo.educ.di.unito.it 'tar -C ~/ray-tracing/results/dijkstra
 ## 5. CLI Reference
 
 | Flag | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `--mode <render\|verify\|benchmark>` | `benchmark` | Single render, equivalence verification, or full sweep |
 | `--strategy <name>` | `dynamic_tiles` | `single`, `static_cyclic_pixels` (`pixels`), `static_cyclic_tiles` (`static_tiles`), `dynamic_tiles` (`dynamic`) |
 | `--width <N>`, `--height <N>` | `3840`, `2400` | Output image dimensions (`>= 1`) |
@@ -141,5 +151,6 @@ ssh <user>@slurm.labinfo.educ.di.unito.it 'tar -C ~/ray-tracing/results/dijkstra
 ## 6. Verification Checksum
 
 Any valid reproduction of the default 3840 × 2400 scene (`4 spp`, `3 bounces`) must yield:
+
 - **Exact match**: `0` mismatched pixels, `max_channel_diff = 0` across all strategies
 - **64-bit FNV-1a Hash**: `0x631a68d4cd3fe715`

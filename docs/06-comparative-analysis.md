@@ -7,7 +7,7 @@ This document synthesizes the results from both the local laptop (**Intel Core i
 ## 1. Cross-Host Performance Overview
 
 | Metric | Local Laptop (i5-6300U) | Dijkstra Node (`dijkstra04`, i9-14900) | Ratio (Dijkstra / Laptop) |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | Single-threaded baseline (`single`) | 17,611.67 ms | 7,848.22 ms | **2.24× faster** single-core |
 | Best parallel wall time (single node) | 6,597.90 ms (`dynamic_tiles 128`, 4T) | **969.04 ms** (`dynamic_tiles 32`, 16T) / **969.65 ms** (`dynamic_tiles 32`, 8T) | **6.80× faster** single-node |
 | Best parallel wall time (2 nodes) | N/A | **671.55 ms** (`srun -N 2 -n 2 -c 8`) | **9.82× faster** |
@@ -20,6 +20,7 @@ This document synthesizes the results from both the local laptop (**Intel Core i
 ## 2. Strategy-by-Strategy Evaluation
 
 ### Strategy 1: `static_cyclic_pixels`
+
 - **Mechanism**: Assigns pixel `idx` to thread `idx % P`.
 - **Strengths**: Fine-grained interleaving naturally smooths out large-scale spatial scene imbalance (sky vs spheres), keeping static imbalance relatively low (`1.01` at 8T on Dijkstra).
 - **Weaknesses**:
@@ -29,6 +30,7 @@ This document synthesizes the results from both the local laptop (**Intel Core i
 - **Measured Result**: Consistently slower than tiled dynamic scheduling across every hardware configuration (`1003.18 ms` vs `969.65 ms` at 8T on Dijkstra; `6975.41 ms` vs `6597.90–6703.35 ms` at 4T on laptop).
 
 ### Strategy 2: `static_cyclic_tiles`
+
 - **Mechanism**: Divides the image into `T × T` square tiles and assigns tile `k` to thread `k % P`.
 - **Strengths**: Restores contiguous scanline writes (`T × 3` bytes per row) and spatial ray coherence within each tile; zero atomic synchronization overhead.
 - **Weaknesses**:
@@ -36,6 +38,7 @@ This document synthesizes the results from both the local laptop (**Intel Core i
   2. **Vulnerable to SMT & oversubscription**: Under 4T Hyper-Threading on the laptop, per-thread spreads reached **297–836 ms** (`imbalance 1.03–1.07`); under 16T oversubscription on Dijkstra, spreads reached **79–186 ms** (`imbalance 1.04–1.08`).
 
 ### Strategy 3: `dynamic_tiles` (Best Overall)
+
 - **Mechanism**: Workers atomically claim the next tile index from a cache-line-padded `std::atomic<std::size_t>` (`fetch_add(1, memory_order_relaxed)`).
 - **Strengths**:
   1. **Near-perfect load balance (`Imbalance ≈ 1.000`)**: Automatically compensates for **both** scene workload heterogeneity (3× cost difference between sky and reflective sphere regions) **and** runtime execution-rate variance (SMT port contention, Turbo frequency variations, OS preemption). At 8T on Dijkstra (`32×32`), all 8 cores finished within **0.68 ms** (`968.80–969.48 ms`).
@@ -49,7 +52,7 @@ This document synthesizes the results from both the local laptop (**Intel Core i
 On a `3840 × 2400` image:
 
 | Tile Size | Total Tiles | Row Write Width | Trade-off Profile |
-|---:|---:|---:|---|
+| ---: | ---: | ---: | --- |
 | `16 × 16` | 36,000 | 48 B (< 1 cache line) | Tightest tail balance (`0.11–0.24 ms` spread), but higher atomic counter traffic and sub-cache-line row writes can touch shared cache lines at tile edges. |
 | **`32 × 32`** | **9,000** | **96 B (1.5 cache lines)** | **Best overall balance on Dijkstra (969.65 ms @ 8T, 969.04 ms @ 16T) and 2T laptop (8002.32 ms)**: negligible atomic overhead (~0.01%), strong cache locality, sub-millisecond tail spread (`0.68 ms`). |
 | **`64 × 64`** | **2,280** | **192 B (3 cache lines)** | Virtually tied with `32×32` (`970.97 ms` @ 8T Dijkstra, `6666.38 ms` @ 4T laptop, `1.3–1.8 ms` spread); ideal when scaling to very high core counts where minimizing atomic contention matters even more. |
@@ -60,6 +63,7 @@ On a `3840 × 2400` image:
 ## 4. Final Verdict
 
 **`dynamic_tiles` with `32 × 32` (or `64 × 64`) tiles** is the best-performing and most robust scheduling strategy across both tested architectures. It simultaneously achieves:
+
 - **Highest speedup & efficiency**: **8.09× (101.2% efficiency)** on 8 physical P-cores (Dijkstra) and **2.20× / 2.64–2.67×** on the 2-core / 4-thread laptop.
 - **Lowest per-thread variance**: `imbalance ≈ 1.000` (sub-millisecond spread across dedicated physical cores).
 - **Strongest portability**: Remains optimal regardless of whether the host has homogeneous physical cores, SMT/Hyper-Threading, or OS oversubscription.

@@ -58,7 +58,7 @@ The core library (`rt_core`) is a header-only `INTERFACE` target in CMake so the
 ## 2. Scene & Rendering Specification
 
 | Parameter | Value | Implementation |
-|---|---|---|
+| --- | --- | --- |
 | Resolution | `3840 × 2400` (`9,216,000` pixels) | `RenderConfig` (`integrator.hpp`) |
 | Camera Sampling | `4` samples/pixel (deterministic 2×2 stratified grid: `(0.25,0.25)`, `(0.75,0.25)`, `(0.25,0.75)`, `(0.75,0.75)`) | `Camera::kSampleOffsets` (`camera.hpp`) |
 | Max Reflection Bounces | `3` (1 primary ray + up to 3 specular reflection bounces; iterative loop, zero recursion) | `WhittedRayTracer::trace_ray` (`integrator.hpp`) |
@@ -67,7 +67,9 @@ The core library (`rt_core`) is a header-only `INTERFACE` target in CMake so the
 | Tone Mapping & Output | sRGB gamma `1/2.2`, clamped 8-bit RGB (`PixelRGB`), binary PPM (`P6`) | `to_srgb_pixel` (`vec3.hpp`), `Image::write_ppm` (`image.hpp`) |
 
 ### Deliberate Spatial Workload Heterogeneity
+
 The showcase scene is composed so that:
+
 - The **upper ~30% of the frame** hits open sky directly (0 shadow rays, 0 reflection bounces).
 - The **outer ground plane** traces 2 shadow rays per hit plus 1–2 reflections.
 - The **central reflective sphere cluster** triggers full 3-bounce inter-sphere reflections with 2 shadow rays per bounce (up to 8 shadow rays + 4 ray segments per sample × 4 spp = 48 ray queries/pixel).
@@ -75,7 +77,9 @@ The showcase scene is composed so that:
 This realistic cost gradient exposes load-imbalance differences between scheduling strategies that a uniform scene would hide.
 
 ### Determinism & Bit-for-Bit Verification
+
 Because subpixel offsets are deterministic and every scheduling strategy invokes the exact same `WhittedRayTracer::render_pixel(x, y)` function writing to disjoint pixel coordinates in `Image`:
+
 - No floating-point reduction order depends on thread count or scheduling order.
 - Every run is verified against the single-threaded baseline via full pixel-by-pixel comparison (`Image::compare`) and 64-bit FNV-1a digest (`Image::fnv1a_hash`).
 
@@ -84,7 +88,7 @@ Because subpixel offsets are deterministic and every scheduling strategy invokes
 ## 3. Software Engineering Patterns & Modern C++ Idioms
 
 | Pattern / Paradigm | Where Implemented | Purpose & Guarantee |
-|---|---|---|
+| --- | --- | --- |
 | **Type-State Pipeline** | `RenderPipeline<State>` (`pipeline.hpp`) | Enforces `UnconfiguredState → ConfiguredState → RenderedState → VerifiedState` at **compile time** using move-only (`&&`-qualified) transitions and C++20 `requires` clauses. Calling `verify_against()` before `execute()` or reading metrics before rendering is a compile error. |
 | **Strategy Pattern (Static + Dynamic)** | `SchedulingConcept`, `ISchedulingStrategy` (`strategy.hpp`) | Combines a C++20 `concept` (checked via `static_assert` on every concrete strategy) with a runtime polymorphic interface so strategies can be selected dynamically via CLI without duplicating rendering logic. |
 | **Factory Pattern** | `make_strategy(std::string_view)` (`pipeline.hpp`) | Centralizes strategy instantiation by canonical name (`single`, `static_cyclic_pixels`, `static_cyclic_tiles`, `dynamic_tiles`) and short aliases (`pixels`, `static_tiles`, `dynamic`). |
@@ -108,5 +112,6 @@ Because subpixel offsets are deterministic and every scheduling strategy invokes
 ## 5. Host-Agnostic Execution Model
 
 `ExecutionTopology` (`execution_policy.hpp`) abstracts host parallelism across:
+
 - **Single-core / Multicore hosts**: Detects `std::thread::hardware_concurrency()` intersected with the Linux CPU affinity mask (`sched_getaffinity`) so cgroup/Slurm core pinning is respected (overridable via `--threads`).
 - **Slurm / Multi-node clusters**: Reads `SLURM_CPUS_PER_TASK`, `SLURM_PROCID`, and `SLURM_NTASKS` automatically, validating `0 <= node_rank < node_count` and partitioning the image into disjoint horizontal `RowSlice` slabs (`[y_begin, y_end)`) across nodes with per-slab FNV-1a hashing (`Image::fnv1a_hash_rows`) while running any intra-node scheduling strategy locally. PPM file output (`--output`) is restricted to single-node runs to prevent multi-rank file overwrite races.

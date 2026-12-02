@@ -11,7 +11,7 @@
 ## 1. Complete Single-Node Benchmark Summary Table
 
 | Strategy | Threads | Tile | Wall (ms) | Speedup | Efficiency | Min Thread (ms) | Avg Thread (ms) | Max Thread (ms) | Spread (ms) | Imbalance | Match |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
 | `single` | 1 | - | 7848.22 | 1.00× | 100.0% | 7848.22 | 7848.22 | 7848.22 | 0.00 | 1.000 | OK |
 | `static_cyclic_pixels` | 2 | - | 3934.59 | 1.99× | 99.7% | 3913.93 | 3924.20 | 3934.47 | 20.54 | 1.003 | OK |
 | `static_cyclic_tiles` | 2 | 16 | 3898.37 | 2.01× | 100.7% | 3873.04 | 3885.66 | 3898.29 | 25.26 | 1.003 | OK |
@@ -57,7 +57,7 @@
 Comparing the best configuration (`32×32`) against coarse static tiles (`128×128`) and pixel-cyclic scheduling on all 8 Slurm-pinned P-cores:
 
 | Thread ID | `static_cyclic_pixels` (ms) | `static_cyclic_tiles 32×32` (ms) | `static_cyclic_tiles 128×128` (ms) | `dynamic_tiles 32×32` (ms / tiles) |
-|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: |
 | `tid=0` | 987.24 | 957.59 | 1048.04 | 968.91 ms / 1,124 |
 | `tid=1` | 984.88 | 961.50 | 1080.49 | 969.10 ms / 1,126 |
 | `tid=2` | 985.13 | 969.64 | 1084.88 | 968.80 ms / 1,120 |
@@ -73,6 +73,7 @@ Comparing the best configuration (`32×32`) against coarse static tiles (`128×1
 ## 3. Oversubscription Resilience (16 Threads on 8 P-Cores)
 
 Because Slurm pins the process to 8 P-cores, running **16 threads** intentionally creates 2× OS-level oversubscription:
+
 - **`dynamic_tiles (32×32)`** maintains peak throughput (**969.04 ms**, **8.10×** speedup, `imbalance = 1.006`). Threads receiving larger OS time slices dynamically claim **630–716 tiles** (`tid=0..6`), while threads preempted more frequently claim **457–524 tiles** (`tid=7..15`)—yet all 16 threads finish within **16.08 ms** of one another.
 - **`static_cyclic_tiles (128×128)`** forces every thread to render 35–36 fixed tiles regardless of preemption, causing a **185.82 ms** spread (`822.77 ms` to `1008.59 ms`, `imbalance = 1.083`).
 
@@ -83,7 +84,7 @@ Because Slurm pins the process to 8 P-cores, running **16 threads** intentionall
 Running the same binary unmodified across **2 Dijkstra compute nodes** (`dynamic_tiles`, `8 threads/node`, `32×32` tiles) automatically splits the 3840 × 2400 image into two 3840 × 1200 row slabs via `SLURM_PROCID` / `SLURM_NTASKS`:
 
 | Slurm Rank | Assigned Image Slab | Dominant Scene Content | Wall Time (ms) | Slab Hash (FNV-1a) |
-|---:|---|---|---:|---|
+| ---: | --- | --- | ---: | --- |
 | Node 0 (`rank=0`) | `3840 × 1200` (rows `0..1199`) | Open sky + upper sphere tips | **225.38 ms** | `0xd8af7579e831fc25` |
 | Node 1 (`rank=1`) | `3840 × 1200` (rows `1200..2399`) | Reflective spheres + checkerboard ground | **671.55 ms** | `0x7d0d3c771ef58e15` |
 

@@ -7,7 +7,7 @@ This document records the complete hardware, operating system, memory, cache hie
 ## 1. Side-by-Side Host Comparison
 
 | Attribute | Local Laptop (`CHRIS-LAPTOP`) | Generic Dijkstra Compute Node (`dijkstra04` / `dijkstra36`) | Dijkstra Login Node (`slurm.labinfo.educ.di.unito.it`) |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Role** | Local development & multicore baseline | Slurm compute node (benchmark execution) | Job submission & Slurm controller (`SlurmctldHost[0]`) |
 | **OS** | CachyOS Linux (rolling, Arch-based) | Rocky Linux 9.8 (Blue Onyx) userspace | Rocky Linux 9.8 (Blue Onyx) |
 | **Kernel** | `Linux 7.3.6-1-cachyos #1 SMP PREEMPT_DYNAMIC x86_64` | `Linux 6.17.0-1032-oem #32-Ubuntu SMP PREEMPT_DYNAMIC x86_64` | `Linux 5.14.0-687.36.1.el9_8.0.1.x86_64` |
@@ -28,16 +28,18 @@ This document records the complete hardware, operating system, memory, cache hie
 All cache coherency line sizes are **64 bytes** on both hosts (critical for analyzing false sharing in `static_cyclic_pixels`, where each `PixelRGB` is 3 bytes → ~21.3 pixels per cache line).
 
 ### Local Laptop — Intel Core i5-6300U
+
 | Level | Type | Per-Instance Size | Total Size | Associativity | Sets | Coherency Line |
-|---|---|---:|---:|---:|---:|---:|
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
 | L1d | Data | 32 KiB | 64 KiB (2 instances) | 8-way | 64 | 64 B |
 | L1i | Instruction | 32 KiB | 64 KiB (2 instances) | 8-way | 64 | 64 B |
 | L2 | Unified | 256 KiB | 512 KiB (2 instances) | 4-way | 1,024 | 64 B |
 | L3 | Unified (shared) | 3 MiB | 3 MiB (1 instance) | 12-way | 4,096 | 64 B |
 
 ### Generic Dijkstra Compute Node — Intel Core i9-14900
+
 | Level | Type | Per-Instance Size | Total Size | Associativity | Sets | Coherency Line |
-|---|---|---:|---:|---:|---:|---:|
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
 | L1d | Data | 48 KiB (P-core) | 896 KiB (24 instances) | 12-way | 64 | 64 B |
 | L1i | Instruction | 32 KiB | 1.3 MiB (24 instances) | 8-way | 64 | 64 B |
 | L2 | Unified | 2 MiB (P-core) | 32 MiB (12 instances) | 16-way | 2,048 | 64 B |
@@ -50,7 +52,7 @@ All cache coherency line sizes are **64 bytes** on both hosts (critical for anal
 Collected from `slurm.labinfo.educ.di.unito.it` via `sinfo` and `scontrol`:
 
 | Parameter | Value |
-|---|---|
+| --- | --- |
 | **Cluster Name** | `dijkstra` |
 | **Slurm Version** | `slurm 26.05.0` |
 | **Controller Host** | `slurm.labinfo.educ.di.unito.it` |
@@ -75,6 +77,7 @@ pid's current affinity list: 0,2,4,6,8,10,12,14
 ```
 
 **Implications for Benchmarking:**
+
 1. Every compute job on a single Dijkstra node executes on **8 homogeneous physical Performance cores** (even-numbered logical CPUs `0,2,4,6,8,10,12,14`, excluding SMT siblings and E-cores).
 2. Consequently, single-node speedup scales linearly up to **8 threads (~8.1×)**, while **16 threads** acts as a clean **2× oversubscription** stress test (revealing how well each scheduling strategy tolerates OS preemption and uneven CPU time slices).
 3. Compiling directly on a compute node via `srun` ensures `-march=native` targets Raptor Lake (`i9-14900`) rather than the login node's CPU.

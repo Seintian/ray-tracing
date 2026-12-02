@@ -11,7 +11,7 @@
 ## 1. Complete Benchmark Summary Table
 
 | Strategy | Threads | Tile | Wall (ms) | Speedup | Efficiency | Min Thread (ms) | Avg Thread (ms) | Max Thread (ms) | Spread (ms) | Imbalance | Match |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
 | `single` | 1 | - | 17611.67 | 1.00× | 100.0% | 17611.67 | 17611.67 | 17611.67 | 0.00 | 1.000 | OK |
 | `static_cyclic_pixels` | 2 | - | 8284.80 | 2.13× | 106.3% | 8186.52 | 8235.52 | 8284.52 | 98.00 | 1.006 | OK |
 | `static_cyclic_tiles` | 2 | 16 | 8100.95 | 2.17× | 108.7% | 8019.85 | 8060.31 | 8100.77 | 80.92 | 1.005 | OK |
@@ -39,7 +39,7 @@
 Comparing per-thread timings at **4 logical threads** (2 physical cores × 2 SMT threads) highlights how drastically Hyper-Threading asymmetry penalizes static schedules:
 
 | Thread ID | `static_cyclic_pixels` Time (ms) / Pixels | `static_cyclic_tiles (64×64)` Time (ms) / Tiles | `dynamic_tiles (64×64)` Time (ms) / Tiles |
-|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: |
 | `tid=0` | 6449.62 ms / 2,304,000 px | 6370.07 ms / 570 tiles | 6665.94 ms / 515 tiles |
 | `tid=1` | 6975.31 ms / 2,304,000 px | 6297.70 ms / 570 tiles | 6665.08 ms / 600 tiles |
 | `tid=2` | 6672.60 ms / 2,304,000 px | 6349.24 ms / 570 tiles | 6666.19 ms / 580 tiles |
